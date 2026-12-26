@@ -1,0 +1,62 @@
+cabal-version: 2.4
+name:          megaparsec-comparative-benchmarks
+version:       0.0.0
+synopsis:      The same parsers in Parsec, Attoparsec, Megaparsec, and Flatparse
+license:       BSD-3-Clause
+license-file:  LICENSE.md
+
+common shared
+  default-language: GHC2021
+  ghc-options:      -Wall -O2
+  build-depends:
+    base,
+    bytestring,
+    deepseq,
+    scientific,
+    text,
+
+library
+  import:          shared
+  hs-source-dirs:  src
+  exposed-modules:
+    Bench.CSV
+    Bench.CSV.Attoparsec
+    Bench.CSV.Flatparse
+    Bench.CSV.Megaparsec
+    Bench.CSV.Parsec
+    Bench.Json
+    Bench.Json.Attoparsec
+    Bench.Json.Flatparse
+    Bench.Json.Megaparsec
+    Bench.Json.Parsec
+    Bench.Log
+    Bench.Log.Attoparsec
+    Bench.Log.Flatparse
+    Bench.Log.Megaparsec
+    Bench.Log.Parsec
+
+  build-depends:
+    attoparsec,
+    flatparse,
+    megaparsec,
+    parsec,
+    parser-combinators,
+
+test-suite tests
+  import:             shared
+  type:               exitcode-stdio-1.0
+  hs-source-dirs:     tests
+  main-is:            Main.hs
+  build-depends:
+    hspec,
+    megaparsec-comparative-benchmarks,
+
+benchmark bench
+  import:         shared
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: bench
+  main-is:        Main.hs
+  ghc-options:    -rtsopts "-with-rtsopts=-T"
+  build-depends:
+    megaparsec-comparative-benchmarks,
+    tasty-bench,
