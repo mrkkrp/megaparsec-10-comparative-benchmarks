@@ -30,3 +30,4 @@ hie.yaml
 stack.yaml
 stack.yaml.lock
 ucd-*.txt
+data/

@@ -17,15 +17,25 @@ allocate.
   (`src/Bench/CSV.hs`, `src/Bench/Log.hs`, and `src/Bench/Json.hs` define
   them). The test suite checks that the four agree on the documents and on
   edge cases such as negative numbers, escapes, and white space.
-* The documents are generated: 2000 CSV records (129 KB) with quoted fields,
-  doubled quotes, empty fields, and mixed line endings; 2000 log lines
-  (85 KB); and a JSON array of 1000 objects (192 KB) with escapes,
-  negative numbers with exponents, nested arrays, and non-ASCII text.
+* The documents are real (see [Data](#data)): 86,603 records of airport
+  codes (8.8 MB of CSV, with quoted fields that contain commas, doubled
+  quotes, empty fields, and names in many scripts); the first 30,000 lines
+  of the access log of NASA's web server in July 1995 (3.3 MB in the Common
+  Log Format, with requests that lack a protocol or contain spaces and
+  responses of unrecorded size); and the three documents of
+  [nativejson-benchmark][nativejson-benchmark]: `twitter.json` (0.6 MB,
+  mostly strings in many scripts), `canada.json` (2.2 MB, mostly
+  floating-point numbers), and `citm_catalog.json` (1.7 MB, mostly objects
+  and integers).
 * Every package is compiled with `-O2`, see `cabal.project`.
 
 ## Running
 
+`fetch-data.sh` downloads the documents into `data/` and checks them
+against `sha256sums`:
+
 ```console
+$ ./fetch-data.sh
 $ cabal test
 $ cabal bench --benchmark-options='--csv results.csv --stdev 1'
 ```
@@ -37,12 +47,16 @@ Mean time and bytes allocated per document, measured with
 
 | | Parsec | Attoparsec | Megaparsec | Flatparse |
 |---|---:|---:|---:|---:|
-| CSV, time | 11.0 ms | 1.00 ms | 626 μs | 507 μs |
-| CSV, allocated | 62.2 MB | 7.90 MB | 5.83 MB | 2.83 MB |
-| Log, time | 7.94 ms | 711 μs | 231 μs | 185 μs |
-| Log, allocated | 54.0 MB | 6.52 MB | 2.50 MB | 1.14 MB |
-| JSON, time | 23.7 ms | 4.84 ms | 4.60 ms | 997 μs |
-| JSON, allocated | 149 MB | 28.4 MB | 25.5 MB | 4.13 MB |
+| Airport codes, time | 1.18 s | 239 ms | 147 ms | 98.6 ms |
+| Airport codes, allocated | 4.36 GB | 600 MB | 448 MB | 203 MB |
+| NASA access log, time | 385 ms | 35.1 ms | 19.7 ms | 8.62 ms |
+| NASA access log, allocated | 1.63 GB | 149 MB | 97.7 MB | 27.2 MB |
+| twitter.json, time | 50.5 ms | 6.20 ms | 6.03 ms | 2.07 ms |
+| twitter.json, allocated | 306 MB | 32.1 MB | 30.6 MB | 4.84 MB |
+| canada.json, time | 254 ms | 56.1 ms | 30.6 ms | 23.3 ms |
+| canada.json, allocated | 1.50 GB | 225 MB | 187 MB | 91.3 MB |
+| citm_catalog.json, time | 93.8 ms | 13.6 ms | 13.9 ms | 5.47 ms |
+| citm_catalog.json, allocated | 783 MB | 71.9 MB | 74.4 MB | 12.3 MB |
 
 GHC 9.14.2 on an AMD Ryzen AI 9 HX 370; Parsec 3.1.18.0, Attoparsec
 0.14.4, Megaparsec at commit `6d8bc69` of its master branch (to become
@@ -53,6 +67,16 @@ parsing failed and what was expected, Megaparsec also quoting the offending
 line; Attoparsec says what failed but not where; and the Flatparse parsers
 here only say that parsing failed, since Flatparse leaves error messages to
 its user.
+
+## Data
+
+* The airport codes come from [datasets/airport-codes][airport-codes],
+  which is in the public domain under the [ODC-PDDL][odc-pddl].
+* The access log comes from the [Internet Traffic Archive][ita], whose
+  traces may be freely redistributed.
+* `twitter.json`, `canada.json`, and `citm_catalog.json` come from
+  [nativejson-benchmark][nativejson-benchmark], which is distributed under
+  the MIT license.
 
 ## License
 
@@ -66,3 +90,7 @@ Distributed under BSD 3 clause license.
 [flatparse]: https://hackage.haskell.org/package/flatparse
 [aeson]: https://hackage.haskell.org/package/aeson
 [tasty-bench]: https://hackage.haskell.org/package/tasty-bench
+[nativejson-benchmark]: https://github.com/miloyip/nativejson-benchmark
+[airport-codes]: https://github.com/datasets/airport-codes
+[odc-pddl]: https://opendatacommons.org/licenses/pddl/
+[ita]: https://ita.ee.lbl.gov/html/contrib/NASA-HTTP.html

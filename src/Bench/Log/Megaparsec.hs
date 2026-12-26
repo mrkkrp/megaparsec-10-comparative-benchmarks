@@ -20,44 +20,61 @@ parseLog = first errorBundlePretty . parse (many entry <* eof) ""
 entry :: Parser LogEntry
 entry =
   LogEntry
-    <$> timestamp
+    <$> field
     <* char 32
-    <*> ip
+    <*> field
     <* char 32
-    <*> product'
+    <*> field
+    <* char 32
+    <*> timestamp
+    <* char 32
+    <*> request
+    <* char 32
+    <*> L.decimal
+    <* char 32
+    <*> size
     <* char 10
+  where
+    field = takeWhile1P Nothing (/= 32)
+    request = between (char 34) (char 34) (takeWhileP Nothing (/= 34))
+    size = Just <$> L.decimal <|> Nothing <$ char 45
 
 timestamp :: Parser Timestamp
 timestamp =
-  Timestamp
-    <$> L.decimal
-    <* char 45
-    <*> L.decimal
-    <* char 45
-    <*> L.decimal
-    <* char 32
-    <*> L.decimal
-    <* char 58
-    <*> L.decimal
-    <* char 58
-    <*> L.decimal
+  between (char 91) (char 93) $
+    Timestamp
+      <$> L.decimal
+      <* char 47
+      <*> month
+      <* char 47
+      <*> L.decimal
+      <* char 58
+      <*> L.decimal
+      <* char 58
+      <*> L.decimal
+      <* char 58
+      <*> L.decimal
+      <* char 32
+      <*> zone
+  where
+    month = choice (zipWith (\n m -> n <$ string m) [1 ..] months)
+    zone = do
+      sign <- 1 <$ char 43 <|> (-1) <$ char 45
+      hhmm <- L.decimal
+      pure (sign * (hhmm `div` 100 * 60 + hhmm `rem` 100))
 
-ip :: Parser IP
-ip =
-  IP
-    <$> L.decimal
-    <* char 46
-    <*> L.decimal
-    <* char 46
-    <*> L.decimal
-    <* char 46
-    <*> L.decimal
-
-product' :: Parser Product
-product' =
-  choice
-    [ Mouse <$ string "mouse",
-      Keyboard <$ string "keyboard",
-      Monitor <$ string "monitor",
-      Speakers <$ string "speakers"
-    ]
+months :: [ByteString]
+months =
+  [ "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+  ]

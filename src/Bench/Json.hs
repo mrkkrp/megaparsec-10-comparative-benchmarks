@@ -6,17 +6,13 @@
 -- points; numbers are kept exactly as 'Scientific's.
 module Bench.Json
   ( Value (..),
-    jsonDocument,
+    jsonDocuments,
   )
 where
 
 import Control.DeepSeq (NFData)
-import Data.ByteString (ByteString)
-import Data.List (intercalate)
 import Data.Scientific (Scientific)
 import Data.Text (Text)
-import Data.Text qualified as T
-import Data.Text.Encoding qualified as T
 import GHC.Generics (Generic)
 
 -- | A JSON value; the members of an object keep their order.
@@ -29,26 +25,10 @@ data Value
   | Null
   deriving (Eq, Show, Generic, NFData)
 
--- | An array of 1000 objects.
-jsonDocument :: ByteString
-jsonDocument =
-  T.encodeUtf8 . T.pack $
-    "[\n" <> intercalate ",\n" (object <$> [1 .. 1000 :: Int]) <> "\n]\n"
-  where
-    object i =
-      concat
-        [ "  {\"id\": ",
-          show i,
-          ", \"name\": \"café ",
-          show i,
-          "\", \"price\": ",
-          show (fromIntegral i * 1.25 :: Double),
-          ", \"delta\": -",
-          show (i `rem` 17),
-          "e-3, \"tags\": [\"alpha\", \"beta\", \"",
-          show (i `rem` 7),
-          "\"], \"active\": ",
-          if even i then "true" else "false",
-          ", \"parent\": null, \"note\": ",
-          "\"a \\\"quoted\\\" word, a \\\\ backslash, and \\u00e9\\n\"}"
-        ]
+-- | The documents to parse, by name, as written by @fetch-data.sh@.
+jsonDocuments :: [(String, FilePath)]
+jsonDocuments =
+  [ ("twitter.json", "data/twitter.json"),
+    ("canada.json", "data/canada.json"),
+    ("citm_catalog.json", "data/citm_catalog.json")
+  ]

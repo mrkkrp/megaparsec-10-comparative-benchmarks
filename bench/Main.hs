@@ -1,5 +1,8 @@
 module Main (main) where
 
+import Control.DeepSeq (NFData)
+import Data.ByteString (ByteString)
+import Data.ByteString qualified as B
 import Test.Tasty.Bench
 
 import Bench.CSV
@@ -21,28 +24,40 @@ import Bench.Log.Parsec qualified as Log.Parsec
 main :: IO ()
 main =
   defaultMain
-    [ env (pure csvDocument) $ \input ->
-        bgroup
-          "CSV"
-          [ bench "Parsec" (nf CSV.Parsec.parseCsv input),
-            bench "Attoparsec" (nf CSV.Attoparsec.parseCsv input),
-            bench "Megaparsec" (nf CSV.Megaparsec.parseCsv input),
-            bench "Flatparse" (nf CSV.Flatparse.parseCsv input)
+    [ bgroup "CSV" $
+        documents
+          csvDocuments
+          [ ("Parsec", CSV.Parsec.parseCsv),
+            ("Attoparsec", CSV.Attoparsec.parseCsv),
+            ("Megaparsec", CSV.Megaparsec.parseCsv),
+            ("Flatparse", CSV.Flatparse.parseCsv)
           ],
-      env (pure logDocument) $ \input ->
-        bgroup
-          "Log"
-          [ bench "Parsec" (nf Log.Parsec.parseLog input),
-            bench "Attoparsec" (nf Log.Attoparsec.parseLog input),
-            bench "Megaparsec" (nf Log.Megaparsec.parseLog input),
-            bench "Flatparse" (nf Log.Flatparse.parseLog input)
+      bgroup "Log" $
+        documents
+          logDocuments
+          [ ("Parsec", Log.Parsec.parseLog),
+            ("Attoparsec", Log.Attoparsec.parseLog),
+            ("Megaparsec", Log.Megaparsec.parseLog),
+            ("Flatparse", Log.Flatparse.parseLog)
           ],
-      env (pure jsonDocument) $ \input ->
-        bgroup
-          "JSON"
-          [ bench "Parsec" (nf Json.Parsec.parseJson input),
-            bench "Attoparsec" (nf Json.Attoparsec.parseJson input),
-            bench "Megaparsec" (nf Json.Megaparsec.parseJson input),
-            bench "Flatparse" (nf Json.Flatparse.parseJson input)
+      bgroup "JSON" $
+        documents
+          jsonDocuments
+          [ ("Parsec", Json.Parsec.parseJson),
+            ("Attoparsec", Json.Attoparsec.parseJson),
+            ("Megaparsec", Json.Megaparsec.parseJson),
+            ("Flatparse", Json.Flatparse.parseJson)
           ]
     ]
+
+-- | A group per document, with a benchmark per parser.
+documents ::
+  NFData a =>
+  [(String, FilePath)] ->
+  [(String, ByteString -> a)] ->
+  [Benchmark]
+documents docs parsers =
+  [ env (B.readFile path) $ \input ->
+      bgroup name [bench label (nf p input) | (label, p) <- parsers]
+  | (name, path) <- docs
+  ]

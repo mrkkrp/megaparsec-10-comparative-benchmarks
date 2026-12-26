@@ -4,29 +4,16 @@
 -- commas, quotes, and line endings.
 module Bench.CSV
   ( Record,
-    csvDocument,
+    csvDocuments,
   )
 where
 
 import Data.ByteString (ByteString)
-import Data.ByteString.Char8 qualified as B8
-import Data.List (intercalate)
 
 -- | A record: its fields, with the quotes of quoted fields removed and
 -- doubled quotes undoubled.
 type Record = [ByteString]
 
--- | A document of 2000 records.
-csvDocument :: ByteString
-csvDocument = B8.pack (concatMap row [1 .. 2000 :: Int])
-  where
-    row i =
-      intercalate
-        ","
-        [ if i `rem` 5 == 0 then "\"foo\"\" bar\"" else "something",
-          show i,
-          if even i then "yes" else "",
-          "\"here we go\"",
-          "\"Meet me in Montauk, at the end.\""
-        ]
-        <> if i `rem` 3 == 0 then "\r\n" else "\n"
+-- | The documents to parse, by name, as written by @fetch-data.sh@.
+csvDocuments :: [(String, FilePath)]
+csvDocuments = [("airport codes", "data/airport-codes.csv")]

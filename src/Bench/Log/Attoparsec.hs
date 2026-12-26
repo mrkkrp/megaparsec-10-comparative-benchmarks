@@ -16,42 +16,63 @@ parseLog = A.parseOnly (many entry <* A.endOfInput)
 entry :: A.Parser LogEntry
 entry =
   LogEntry
-    <$> timestamp
+    <$> field
     <* A.word8 32
-    <*> ip
+    <*> field
     <* A.word8 32
-    <*> product'
+    <*> field
+    <* A.word8 32
+    <*> timestamp
+    <* A.word8 32
+    <*> request
+    <* A.word8 32
+    <*> A8.decimal
+    <* A.word8 32
+    <*> size
     <* A.word8 10
+  where
+    field = A.takeWhile1 (/= 32)
+    request = A.word8 34 *> A.takeWhile (/= 34) <* A.word8 34
+    size = Just <$> A8.decimal <|> Nothing <$ A.word8 45
 
 timestamp :: A.Parser Timestamp
 timestamp =
-  Timestamp
-    <$> A8.decimal
-    <* A.word8 45
-    <*> A8.decimal
-    <* A.word8 45
-    <*> A8.decimal
-    <* A.word8 32
-    <*> A8.decimal
-    <* A.word8 58
-    <*> A8.decimal
-    <* A.word8 58
-    <*> A8.decimal
+  A.word8 91
+    *> ( Timestamp
+           <$> A8.decimal
+           <* A.word8 47
+           <*> month
+           <* A.word8 47
+           <*> A8.decimal
+           <* A.word8 58
+           <*> A8.decimal
+           <* A.word8 58
+           <*> A8.decimal
+           <* A.word8 58
+           <*> A8.decimal
+           <* A.word8 32
+           <*> zone
+       )
+    <* A.word8 93
+  where
+    month = A.choice (zipWith (\n m -> n <$ A.string m) [1 ..] months)
+    zone = do
+      sign <- 1 <$ A.word8 43 <|> (-1) <$ A.word8 45
+      hhmm <- A8.decimal
+      pure (sign * (hhmm `div` 100 * 60 + hhmm `rem` 100))
 
-ip :: A.Parser IP
-ip =
-  IP
-    <$> A8.decimal
-    <* A.word8 46
-    <*> A8.decimal
-    <* A.word8 46
-    <*> A8.decimal
-    <* A.word8 46
-    <*> A8.decimal
-
-product' :: A.Parser Product
-product' =
-  (Mouse <$ A.string "mouse")
-    <|> (Keyboard <$ A.string "keyboard")
-    <|> (Monitor <$ A.string "monitor")
-    <|> (Speakers <$ A.string "speakers")
+months :: [ByteString]
+months =
+  [ "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+  ]
